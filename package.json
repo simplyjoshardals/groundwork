@@ -10,7 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "test:e2e": "playwright test",
-"bundle:size": "tsx scripts/bundle-size.ts",
+    "bundle:size": "tsx scripts/bundle-size.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:types": "supabase gen types typescript --local > types/database.ts",

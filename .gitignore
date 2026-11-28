@@ -58,3 +58,6 @@ repomix-*
 /playwright-report/
 /blob-report/
 /playwright/.cache/docs/media/
+
+
+docs/media

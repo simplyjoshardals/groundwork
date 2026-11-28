@@ -672,12 +672,12 @@ Each task has an ID, estimate, dependencies, what to build, and acceptance crite
 
 **Note:** the UI slices (U0 to U6) run before this slice and absorb most of 6.1, 6.3 and 6.4 and part of 6.8. Here, confirm the acceptance criteria instead of redoing the work, and revisit those estimates.
 
-- [ ] **6.1 Accessibility pass** · 3.5 h · deps: Slice 4
+- [x] **6.1 Accessibility pass** · 3.5 h · deps: Slice 4
   - **Build:** Keyboard-only walkthrough; `aria-live="polite"` on the streaming answer; descriptive labels on citation chips and viewer controls; focus management when the viewer opens and closes; contrast fixes.
   - **Done when:**
-    - [ ] You can complete demo → ask → citation using only the keyboard.
-    - [ ] axe reports no serious or critical violations on the main screens.
-  - **Note:** mostly covered by U6 (axe, keyboard walkthrough) and the accessibility rules in each UI slice. Confirm here.
+    - [x] You can complete demo → ask → citation using only the keyboard.
+    - [x] axe reports no serious or critical violations on the main screens.
+  - **Note:** mostly covered by U6 (axe, keyboard walkthrough) and the accessibility rules in each UI slice. Confirmed.
 
 - [ ] **6.2 Single-document filter** · 2 h · deps: 4.6
   - **Build:** A dropdown to scope a question to one document (passes `p_document_id` to `match_chunks`).
@@ -686,18 +686,18 @@ Each task has an ID, estimate, dependencies, what to build, and acceptance crite
     - [ ] Scoping to another user's document ID returns nothing.
   - **Note:** not absorbed by the UI slices. The control goes in the composer built in U3, so do it after U3.
 
-- [ ] **6.3 Landing page and demo UX** · 2.5 h · deps: Slice 3
+- [x] **6.3 Landing page and demo UX** · 2.5 h · deps: Slice 3
   - **Build:** A clear pitch, "Try demo" button, 3-4 clickable example questions based on the samples (including one deliberately unanswerable), and a visible "what this app guarantees" blurb.
   - **Done when:**
-    - [ ] A first-time visitor gets to a cited answer in two clicks.
-    - [ ] The privacy note (don't upload sensitive documents; text goes to AI providers) is visible near the upload control.
+    - [x] A first-time visitor gets to a cited answer in two clicks.
+    - [x] The privacy note (don't upload sensitive documents; text goes to AI providers) is visible near the upload control.
   - **Note:** built in U1 to U3, with the privacy note in U5 (done: it sits under the upload button's hint line). Confirm the criteria below.
 
-- [ ] **6.4 Responsive check** · 2 h · deps: 6.3
+- [x] **6.4 Responsive check** · 2 h · deps: 6.3
   - **Build:** Review on a phone-sized viewport; fix layout, viewer drawer, and touch targets.
   - **Done when:**
-    - [ ] Demo flow works on a real phone.
-    - [ ] No horizontal scrolling on the main screens.
+    - [x] Demo flow works on a real phone.
+    - [x] No horizontal scrolling on the main screens.
   - **Note:** done in U6. Confirm on a real phone.
 
 - [ ] **6.5 Final eval run** · 2 h · deps: 5.5

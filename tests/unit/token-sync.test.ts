@@ -32,12 +32,16 @@ describe("light tokens repeated as literals", () => {
 
   it.each([
     ["bg", OG_COLORS.bg],
+    ["surface", OG_COLORS.surface],
+    ["sunken", OG_COLORS.sunken],
     ["text", OG_COLORS.ink],
     ["muted", OG_COLORS.muted],
     ["border", OG_COLORS.line],
     ["accent", OG_COLORS.accent],
     ["accent-soft", OG_COLORS.accentSoft],
     ["highlight-soft", OG_COLORS.highlight],
+    ["shadow-card", OG_COLORS.shadowCard],
+    ["shadow-pop", OG_COLORS.shadowPop],
   ])("the social image's %s matches app/globals.css", (token, literal) => {
     expect(normalize(literal)).toBe(tokens.get(token));
   });
