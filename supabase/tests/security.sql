@@ -217,6 +217,20 @@ begin
     'T03b: match_chunks should return Alice''s own chunks';
   assert not exists (select 1 from public.match_chunks(q, 'dev-fake-768', 20, 'b1000000-0000-4000-8000-000000000001')),
     'T03c: filtering by Bob''s document ID must still return nothing';
+  -- Task 6.2: scoping to one of Alice's own documents returns only that document...
+  assert exists (select 1 from public.match_chunks(q, 'dev-fake-768', 20, 'a1000000-0000-4000-8000-000000000001')),
+    'T03d: scoping to Alice''s own document should return its chunks';
+  assert not exists (select 1 from public.match_chunks(q, 'dev-fake-768', 20, 'a1000000-0000-4000-8000-000000000001')
+                     where doc_id <> 'a1000000-0000-4000-8000-000000000001'),
+    'T03d: a question scoped to document A returned passages from another document';
+  -- ...and the control: unscoped, the same search does reach another document (a public sample),
+  -- so the assertion above is not passing only because there was nothing else to return.
+  assert exists (select 1 from public.match_chunks(q, 'dev-fake-768', 20)
+                 where doc_id <> 'a1000000-0000-4000-8000-000000000001'),
+    'T03d control: unscoped search should also return other documents';
+  -- A document id that does not exist behaves exactly like another user's: nothing.
+  assert not exists (select 1 from public.match_chunks(q, 'dev-fake-768', 20, '00000000-0000-4000-8000-0000000000ff')),
+    'T03e: filtering by an unknown document ID must return nothing';
 end $$;
 reset role;
 

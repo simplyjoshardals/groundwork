@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AccountSection } from "@/components/account-section";
 import { AppHeader } from "@/components/app-header";
+import { DocumentScopeProvider } from "@/components/document-scope-context";
 import { DocumentsPanel } from "@/components/documents-panel";
 import { LandingPage } from "@/components/landing/landing-page";
 import { OfflineBanner } from "@/components/offline-banner";
@@ -75,19 +76,24 @@ export default async function Home({
               back.
             </OfflineBanner>
           </div>
-          {/* `useSearchParams` (in Workspace) needs a Suspense boundary. */}
-          <Suspense fallback={<WorkspaceSkeleton />}>
-            <Workspace
-              showExamples={session.isAnonymous || !hasOwnDocuments}
-              shelf={shelf}
-              account={
-                <AccountSection
-                  isAnonymous={session.isAnonymous}
-                  email={session.email}
-                />
-              }
-            />
-          </Suspense>
+          {/* The ask box's "Search in" control and the shelf share the ready documents (Task 6.2). */}
+          <DocumentScopeProvider
+            initial={documents.ok ? documents.documents : []}
+          >
+            {/* `useSearchParams` (in Workspace) needs a Suspense boundary. */}
+            <Suspense fallback={<WorkspaceSkeleton />}>
+              <Workspace
+                showExamples={session.isAnonymous || !hasOwnDocuments}
+                shelf={shelf}
+                account={
+                  <AccountSection
+                    isAnonymous={session.isAnonymous}
+                    email={session.email}
+                  />
+                }
+              />
+            </Suspense>
+          </DocumentScopeProvider>
         </main>
       </ToastProvider>
     </UsageProvider>

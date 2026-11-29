@@ -34,6 +34,7 @@ describe("askReducer", () => {
     expect(initialAskState.closest).toEqual([]);
     expect(initialAskState.citations).toBeNull();
     expect(initialAskState.usage).toBeNull();
+    expect(initialAskState.scope).toBeNull();
   });
 
   it("submit moves to loading and clears the previous answer", () => {
@@ -46,6 +47,7 @@ describe("askReducer", () => {
     expect(next).toEqual({
       status: "loading",
       question: "New?",
+      scope: null,
       sources: null,
       answer: "",
       notice: null,
@@ -53,6 +55,32 @@ describe("askReducer", () => {
       citations: null,
       usage: null,
     });
+  });
+
+  it("remembers the document the question was scoped to, and the next submit resets it", () => {
+    const FAQ = { id: "b", title: "FAQ" };
+    const scoped = askReducer(initialAskState, {
+      type: "submit",
+      question: "Q",
+      scope: FAQ,
+    });
+    expect(scoped.scope).toEqual(FAQ);
+    expect(askReducer(scoped, submit).scope).toBeNull();
+  });
+
+  it("words the refusal for the scope the question used", () => {
+    const unscoped = run([submit, event({ type: "not_found" })]);
+    expect(unscoped.notice?.message).toBe(
+      "I couldn’t find that in your documents.",
+    );
+    const scoped = run([
+      { type: "submit", question: "Q", scope: { id: "b", title: "FAQ" } },
+      event({ type: "not_found" }),
+    ]);
+    expect(scoped.notice?.message).toBe(
+      "I couldn’t find that in this document.",
+    );
+    expect(scoped.notice?.retryable).toBe(false);
   });
 
   it("submit clears closest passages left by a previous not_found", () => {

@@ -1,1 +1,1 @@
-alter table public.documents rename column page_count_x to page_count;
+select id, title, owner_id from documents;

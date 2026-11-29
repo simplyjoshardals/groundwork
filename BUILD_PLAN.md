@@ -679,12 +679,13 @@ Each task has an ID, estimate, dependencies, what to build, and acceptance crite
     - [x] axe reports no serious or critical violations on the main screens.
   - **Note:** mostly covered by U6 (axe, keyboard walkthrough) and the accessibility rules in each UI slice. Confirmed.
 
-- [ ] **6.2 Single-document filter** · 2 h · deps: 4.6
+- [x] **6.2 Single-document filter** · 2 h · deps: 4.6
   - **Build:** A dropdown to scope a question to one document (passes `p_document_id` to `match_chunks`).
   - **Done when:**
-    - [ ] A question scoped to document A never returns passages from B.
-    - [ ] Scoping to another user's document ID returns nothing.
-  - **Note:** not absorbed by the UI slices. The control goes in the composer built in U3, so do it after U3.
+    - [x] A question scoped to document A never returns passages from B. (The same annual-leave question, which both Kestrel & Vane documents answer, returned both titles unscoped, only the Handbook when scoped to the Handbook, and only the FAQ when scoped to the FAQ; `security.sql` T03d asserts it at the SQL level.)
+    - [x] Scoping to another user's document ID returns nothing. (A private document's ID sent from a second session gave a one-frame `not_found` with no `closest` and no passages; `ask-route.test.ts` and `security.sql` T03c/T03e cover it.)
+  - **Note:** not absorbed by the UI slices. The control goes in the composer built in U3, so do it after U3. Built in two parts: the data and API side (`requestAnswer` takes `documentId`) and the composer's native "Search in" select (reserved row so it never appears late, "Searched in" line on scoped answers, "Search all documents" on a scoped refusal, Retry keeps the question's scope).
+  - [x] **UI follow-up:** the dropdown in the composer. It lists only the user's own `ready` documents, falls back to all documents when the selection disappears, and words a scoped `not_found` as "in this document". (Checked in the browser: scoped Handbook and FAQ answers cite only their own document; the request carries `documentId` only when a document is picked; the scoped refusal, "Search all documents", Retry and the reserved row behaved as expected.)
 
 - [x] **6.3 Landing page and demo UX** · 2.5 h · deps: Slice 3
   - **Build:** A clear pitch, "Try demo" button, 3-4 clickable example questions based on the samples (including one deliberately unanswerable), and a visible "what this app guarantees" blurb.

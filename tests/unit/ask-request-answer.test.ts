@@ -117,6 +117,23 @@ describe("requestAnswer", () => {
     });
   });
 
+  it("sends documentId when the question is scoped to one document", async () => {
+    const DOC = "22222222-2222-4222-8222-222222222222";
+    const bodies: unknown[] = [];
+    const fetchImpl = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return sseResponse(closedStream([frames([SOURCES, TOKEN, DONE])]));
+    }) as typeof fetch;
+
+    await drain(ask(fetchImpl, { documentId: DOC }));
+    await drain(ask(fetchImpl, { documentId: undefined }));
+
+    expect(bodies[0]).toEqual({ question: "How many days?", documentId: DOC });
+    // No scope: the key is absent, not `null` or `undefined`-as-string.
+    expect(bodies[1]).toEqual({ question: "How many days?" });
+    expect(bodies[1]).not.toHaveProperty("documentId");
+  });
+
   it("yields an in-stream error event instead of throwing", async () => {
     const errorEvent: AskStreamEvent = {
       type: "error",

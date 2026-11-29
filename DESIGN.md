@@ -332,7 +332,7 @@ Rules: components use token utilities (`bg-surface`, `text-ink`) so they switch 
   - Left: wordmark.
   - The header content uses the same width as the page below it (`max-w-2xl` centered below `xl`), so the wordmark lines up with the content.
   - Right: question counter (mono, "14 of 20 left today"), session chip ("Demo session" or the email, truncated), theme toggle (three-state icon button with a text label in its `aria-label`), sign out (ghost).
-  - On mobile: wordmark plus counter plus theme toggle. Session chip and sign out move to an "Account" section at the bottom of the documents section. **No dropdown menus anywhere in this app.**
+  - On mobile: wordmark plus counter plus theme toggle. Session chip and sign out move to an "Account" section at the bottom of the documents section. **No dropdown menus anywhere in this app, with one exception: the native “Search in” `<select>` in the composer (5.2).**
 - **Workspace at `xl` and up:** two columns, `grid-cols-[minmax(0,40rem)_minmax(0,1fr)]`, `gap-8`.
   - Left: composer, answer, sources.
   - Right (sticky, `top-20`): the **Documents shelf** when no viewer is open, the **Viewer** when one is. The ask column never moves when the viewer opens. This fixes the current layout jump.
@@ -386,6 +386,12 @@ Input: `h-10 w-full rounded-md border border-control bg-surface px-3 text-base t
 **Field** (`components/ui/field.tsx`): label (`text-sm font-medium text-ink`), input, helper, error, in a `flex flex-col gap-1`. The caller passes a stable `id`; `aria-invalid` and `aria-describedby` (error first, then helper) are set for it.
 
 **Composer (the ask box):** a `rounded-lg border border-control bg-surface` container, auto-growing `<textarea>` (1 to 4 lines, Enter submits, Shift+Enter newline) set in `font-serif text-read`. The primary submit button sits inside, bottom right. A character counter (mono, `text-xs`) appears only past 80% of the limit. The composer is 56 px tall at rest. **The focus ring sits on the container, not the textarea** (`focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/40`; the textarea has `outline-none`), because the textarea is not the visual edge. A one-line helper row under the box is always present (offline note on the left, counter on the right, counter hidden with `invisible` until 80%), so neither shifts the page. Enter is ignored while an input method is composing. The box clears on submit; the question is echoed above the answer.
+
+**Scope control (Task 6.2).** With two or more `ready` documents, a row sits above the box: a `text-xs font-medium text-muted` label "Search in" and a **native** `<select>`, with "All documents" first and then one option per ready document, in shelf order. It is the app's only dropdown, and it is native on purpose: the shelf holds up to 10 documents with titles of any length, the platform's own picker is the right control on a phone, and keyboard and screen-reader behaviour come for free (a custom listbox would be the heavy way to get the same thing). Only the caret is ours: `appearance-none` plus the Phosphor `CaretDownIcon` (from `components/ui/icons.tsx`, `text-muted`, `pointer-events-none`) inside the right edge. It is a secondary control, so it is lighter than the composer: `h-9` (`pointer-coarse:h-11`), `rounded-lg border border-control bg-surface pl-3 pr-9`, `text-sm` with a mouse and `text-base` on touch so iOS never zooms, up to `max-w-xs` from `sm`, long titles truncated. The row sits 8 px above the box. The select is disabled while a question runs. The selection survives between questions; if its document is deleted or stops being ready it falls back to "All documents".
+
+**The row does not appear late.** The row is drawn when two documents are ready. It is *reserved* (same height, `invisible`, `aria-hidden`, select disabled) as soon as the user has two documents that are ready or on their way (not `failed`, which never becomes ready), so the control turns on in place when the second one is ready and the page does not move while the user is reading an answer. The one remaining shift is when the second document is added, which the user just did. With fewer than two documents in play there is no row. The server's first read decides this, so the row is there on first paint.
+
+**Where an answer looked.** A question asked with one document selected shows a `text-xs text-muted` line under the echoed question: "Searching in {title}" while it runs, "Searched in {title}" after. All-documents answers show nothing (that is the default). The scope is recorded when the question is asked, so changing the select afterwards does not change what the answer says it used, and Retry asks the question again in the scope it had, not the current selection. The example chips use the current selection.
 
 **Upload control: the shelf strip (U5).** The dashed dropzone (a dashed box with "drag a file here") is what every upload screen looks like, so it is not used. The shelf holds at most 10 documents, so the control is drawn as that shelf: ten slots in a row on a shelf line, with the upload button beside it. The slot count is the document cap (`SHELF_SLOTS` in `lib/documents/shelf.ts` reads `MAX_DOCS_PER_USER_HINT`), never a second copy of it.
 
@@ -564,7 +570,7 @@ Header per 4.2, two-column body per 4.2. Contains Ask, Shelf, Viewer below.
 | E | Idle state. Demo or no own documents: one line ("Ask about the documents on the shelf. Every claim comes with a source you can open.") plus **4 example question chips**: 3 answerable, 1 labeled "Try one it can't answer". Signed-in with own documents: just the line, no chips. |
 | X | Danger banner with the existing message and a Retry button when retryable. Any partial answer stays, labeled "Incomplete answer" in `text-xs text-muted`. |
 | S | The answer in `font-serif text-read`, markers as citation markers, sources as footnote cards crossfaded in over their skeleton. Counter updates in the header. |
-| P | (a) Provider fallback ("closest passages"): info banner plus the source cards. (b) Refusal ("not found"): **neutral card** (`bg-sunken`, not red, no Retry) with the existing message in serif, the "Try rephrasing" line, and a `<details>` "Closest passages (n)". (c) Done with no text: info line. |
+| P | (a) Provider fallback ("closest passages"): info banner plus the source cards. (b) Refusal ("not found"): **neutral card** (`bg-sunken`, not red, no Retry) with the existing message in serif, the "Try rephrasing" line, and a `<details>` "Closest passages (n)". A question scoped to one document gets the scoped wording (section 8) and one more thing: a secondary "Search all documents" button that asks the same question again across all documents and puts the select back on "All documents". (c) Done with no text: info line. |
 | O | Warn banner "Connection lost. Check your network and retry." with Retry. While offline the submit button is disabled with helper text. |
 | D | Limit states, each a warn banner with no Retry: daily limit ("You've used today's questions. Resets at …"), too fast ("You're asking too quickly…", clears itself), kill switch ("Demo is resting; back tomorrow."). Expired demo session: banner plus a primary "Start a new demo" button. |
 
@@ -689,6 +695,10 @@ Rules:
 | Ask: example chip, unanswerable | Try one it can't answer |
 | Ask: loading | Searching your documents… / Writing the answer… |
 | Ask: refusal | I couldn't find that in your documents. *(sub-line)* Try rephrasing, or ask about something the documents cover. |
+| Ask: refusal, scoped to one document | I couldn't find that in this document. *(sub-line)* Try rephrasing, or widen the search. *(button)* Search all documents |
+| Ask: loading, scoped | Searching this document… / Writing the answer… |
+| Ask: where the answer looked | Searching in {title} / Searched in {title} (only when one document was selected) |
+| Ask: scope control | Label: Search in. Options: All documents, then each ready document's title. |
 | Ask: provider fallback | I can't generate an answer right now. The closest passages I found are listed below. |
 | Ask: error, retryable | An answer couldn't be generated right now. Please try again. |
 | Ask: interrupted | The answer was interrupted. Retry to get the full answer. |
@@ -773,7 +783,7 @@ Typographic finish (applies everywhere): `text-wrap: balance` on headings, `pret
 - No shadcn or Radix default look, no Tailwind default palette, no `rounded-md` on everything.
 - No purple or blue gradients, no glass or blur surfaces, no glow (except the dark highlight).
 - No centered-hero-plus-three-icon-cards template. The landing page earns its layout from the specimen.
-- No full-page spinners. No modal for something that can be inline. No dropdown menus.
+- No full-page spinners. No modal for something that can be inline. No dropdown menus (the one exception is the native scope `<select>` in the composer, 5.2).
 - No new colors, fonts, or shadows. If something is missing from the tokens, propose a token first.
 - No stock upload pattern (a dashed box saying "drag a file here"): the upload control is drawn from the product, the shelf (5.2).
 - Never hide a row's next step behind hover, and never use `bg-ink/*` for a scrim (it flips to a light veil in dark mode).

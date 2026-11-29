@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { AnswerText } from "@/components/answer-text";
 import { Composer } from "@/components/composer";
+import { useDocumentScope } from "@/components/document-scope-context";
 import { ExampleQuestions } from "@/components/example-questions";
 import { NotFoundNotice } from "@/components/not-found-notice";
 import { SourceList } from "@/components/source-list";
@@ -17,14 +18,19 @@ import {
   initialAskState,
   requestAnswer,
 } from "@/lib/ask-client";
+import { findScopeOption, type ScopeOption } from "@/lib/documents/scope";
 import { useOnlineStatus } from "@/lib/net/use-online-status";
 import { prefetchSource } from "@/lib/viewer-prefetch";
 import type { AskStreamEvent, StreamSource } from "@/types/ask-stream";
 
-/** Where answers come from. The real one is `requestAnswer`; the dev drill swaps it. */
+/**
+ * Where answers come from. The real one is `requestAnswer`; the dev drill
+ * swaps it. `documentId` scopes the question to one document (Task 6.2); the
+ * panel sets it from the composer's "Search in" select.
+ */
 export type AskStream = (
   question: string,
-  options: { signal: AbortSignal },
+  options: { signal: AbortSignal; documentId?: string },
 ) => AsyncIterable<AskStreamEvent>;
 
 const IDLE_LINE =
@@ -51,6 +57,11 @@ export function AskPanel({
 }) {
   const [state, dispatch] = useReducer(askReducer, initialAskState);
   const [activeMarker, setActiveMarker] = useState<number | null>(null);
+  // Task 6.2: the document the next question is scoped to. A selection whose
+  // document was deleted or is no longer ready resolves back to "all".
+  const { options: scopeOptions, candidates } = useDocumentScope();
+  const [selectedScope, setSelectedScope] = useState<string | null>(null);
+  const scope = findScopeOption(selectedScope, scopeOptions);
   const abortRef = useRef<AbortController | null>(null);
   const { publish } = useUsage();
   const online = useOnlineStatus();
@@ -66,17 +77,24 @@ export function AskPanel({
 
   const busy = state.status === "loading" || state.status === "streaming";
 
-  async function ask(question: string) {
+  /**
+   * `target` is the document to search: the current selection by default, or
+   * what a retry or "Search all documents" passes (`null` is all documents).
+   */
+  async function ask(question: string, target: ScopeOption | null = scope) {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
     setActiveMarker(null);
-    dispatch({ type: "submit", question });
+    dispatch({ type: "submit", question, scope: target });
 
     try {
-      for await (const event of stream(question, {
-        signal: controller.signal,
-      })) {
+      for await (const event of stream(
+        question,
+        target === null
+          ? { signal: controller.signal }
+          : { signal: controller.signal, documentId: target.id },
+      )) {
         dispatch({ type: "event", event });
       }
     } catch (error) {
@@ -113,6 +131,12 @@ export function AskPanel({
         onSubmit={(question) => void ask(question)}
         busy={busy}
         offline={!online}
+        scope={{
+          options: scopeOptions,
+          candidates,
+          value: scope?.id ?? null,
+          onChange: setSelectedScope,
+        }}
       />
 
       {idle ? (
@@ -127,15 +151,24 @@ export function AskPanel({
         </div>
       ) : (
         <div aria-busy={busy} className="flex flex-col gap-6">
-          <h2 className="max-w-[36rem] font-serif text-base text-muted">
-            {state.question}
-          </h2>
+          <div className="flex flex-col gap-1">
+            <h2 className="max-w-[36rem] font-serif text-base text-muted">
+              {state.question}
+            </h2>
+            {state.scope ? (
+              <p className="max-w-[36rem] text-xs text-muted">
+                {busy ? "Searching in" : "Searched in"} {state.scope.title}
+              </p>
+            ) : null}
+          </div>
 
           {waiting ? (
             <div className="flex flex-col gap-3">
               <p role="status" className="text-sm text-muted">
                 {state.status === "loading"
-                  ? "Searching your documents…"
+                  ? state.scope
+                    ? "Searching this document…"
+                    : "Searching your documents…"
                   : "Writing the answer…"}
               </p>
               <AnswerSkeleton />
@@ -171,6 +204,15 @@ export function AskPanel({
               message={notice.message}
               closest={state.closest}
               onOpenSource={onOpenSource}
+              onSearchAll={
+                state.scope
+                  ? () => {
+                      setSelectedScope(null);
+                      void ask(state.question, null);
+                    }
+                  : undefined
+              }
+              searchAllDisabled={!online}
             />
           ) : notice ? (
             <Banner
@@ -186,7 +228,7 @@ export function AskPanel({
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => void ask(state.question)}
+                    onClick={() => void ask(state.question, state.scope)}
                   >
                     Retry
                   </Button>

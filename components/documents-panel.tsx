@@ -7,6 +7,7 @@ import {
 } from "@/components/document-list";
 import type { PendingUpload } from "@/components/pending-row";
 import type { OwnDocument } from "@/lib/documents/list-own-documents";
+import { useDocumentScope } from "@/components/document-scope-context";
 import { UploadPanel } from "@/components/upload-panel";
 import {
   DocumentsSourceContext,
@@ -47,6 +48,16 @@ export function DocumentsPanel({
   const [documents, setDocuments] = useState<OwnDocument[] | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
 
+  // Task 6.2: the ask box's "Search in" control reads the same documents.
+  const { publishDocuments } = useDocumentScope();
+  const onDocumentsChange = useCallback(
+    (next: OwnDocument[] | null) => {
+      setDocuments(next);
+      publishDocuments(next);
+    },
+    [publishDocuments],
+  );
+
   return (
     <DocumentsSourceContext value={source}>
       <DocumentList
@@ -54,7 +65,7 @@ export function DocumentsPanel({
         onCountChange={setDocumentCount}
         initial={initial}
         pending={pending}
-        onDocumentsChange={setDocuments}
+        onDocumentsChange={onDocumentsChange}
         onRowActiveChange={setActiveId}
         aboveList={
           <UploadPanel

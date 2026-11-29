@@ -10,7 +10,12 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AskPanel, type AskStream } from "@/components/ask-panel";
+import {
+  DocumentScopeProvider,
+  useDocumentScope,
+} from "@/components/document-scope-context";
 import { UsageProvider } from "@/components/usage-context";
+import type { ScopeSource } from "@/lib/documents/scope";
 import { AskHttpError, AskNetworkError } from "@/lib/ask-client";
 import type { AskStreamEvent, StreamSource } from "@/types/ask-stream";
 
@@ -95,19 +100,53 @@ function controlled() {
 
 function setup(
   stream: AskStream,
-  props: { showExamples?: boolean; onOpenSource?: () => void } = {},
+  props: {
+    showExamples?: boolean;
+    onOpenSource?: () => void;
+    /** Documents for the "Search in" control; omit for no provider at all. */
+    scope?: ScopeSource[];
+    /** Lists the test can publish later, as the shelf does after a poll. */
+    shelfUpdates?: Record<string, ScopeSource[]>;
+  } = {},
 ) {
+  const panel = (
+    <AskPanel
+      ask={stream}
+      onOpenSource={props.onOpenSource ?? vi.fn()}
+      showExamples={props.showExamples}
+    />
+  );
   return render(
     <UsageProvider initial={null}>
-      <AskPanel
-        ask={stream}
-        onOpenSource={props.onOpenSource ?? vi.fn()}
-        showExamples={props.showExamples}
-      />
+      {props.scope ? (
+        <DocumentScopeProvider initial={props.scope}>
+          <ScopePublisher lists={props.shelfUpdates ?? {}} />
+          {panel}
+        </DocumentScopeProvider>
+      ) : (
+        panel
+      )}
     </UsageProvider>,
   );
 }
 
+/** Plays the shelf: one button per list, each publishing that list. */
+function ScopePublisher({ lists }: { lists: Record<string, ScopeSource[]> }) {
+  const { publishDocuments } = useDocumentScope();
+  return (
+    <>
+      {Object.entries(lists).map(([name, documents]) => (
+        <button
+          key={name}
+          type="button"
+          onClick={() => publishDocuments(documents)}
+        >
+          publish {name}
+        </button>
+      ))}
+    </>
+  );
+}
 async function ask(text: string) {
   const box = screen.getByLabelText("Ask a question about your documents");
   fireEvent.change(box, { target: { value: text } });
@@ -444,5 +483,245 @@ describe("errors, limits and fallbacks", () => {
     );
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("region", { name: "Sources" })).toBeTruthy();
+  });
+});
+
+describe("Search in (Task 6.2)", () => {
+  const HANDBOOK = "00000000-0000-4000-8000-0000000000a1";
+  const FAQ = "00000000-0000-4000-8000-0000000000a2";
+  const ready = (id: string, title: string): ScopeSource => ({
+    id,
+    title,
+    status: "ready",
+  });
+  const queued: ScopeSource = {
+    id: "00000000-0000-4000-8000-0000000000a3",
+    title: "Queued",
+    status: "queued",
+  };
+  const docs = (): ScopeSource[] => [
+    ready(HANDBOOK, "Handbook"),
+    ready(FAQ, "FAQ"),
+    queued,
+  ];
+  const select = () => screen.getByLabelText("Search in") as HTMLSelectElement;
+  const publish = (name: string) =>
+    fireEvent.click(screen.getByRole("button", { name: `publish ${name}` }));
+
+  /** The options each request got, in order. */
+  function recording(events: AskStreamEvent[] = [DONE]) {
+    const seen: { signal: AbortSignal; documentId?: string }[] = [];
+    const stream: AskStream = async function* (_question, options) {
+      seen.push(options);
+      yield* events;
+    };
+    return { seen, stream };
+  }
+
+  it("is not drawn without documents to choose from", () => {
+    setup(controlled().stream);
+    expect(screen.queryByLabelText("Search in")).toBeNull();
+    cleanup();
+    setup(controlled().stream, { scope: [ready(HANDBOOK, "Handbook")] });
+    expect(screen.queryByLabelText("Search in")).toBeNull();
+    cleanup();
+    // A failed document never becomes a choice, so it reserves nothing either.
+    setup(controlled().stream, {
+      scope: [ready(HANDBOOK, "Handbook"), { ...queued, status: "failed" }],
+    });
+    expect(screen.queryByLabelText("Search in")).toBeNull();
+  });
+
+  it("keeps its row, inert and hidden, while a second document is on its way", () => {
+    setup(controlled().stream, {
+      scope: [ready(HANDBOOK, "Handbook"), queued],
+      shelfUpdates: { both: docs() },
+    });
+    // Present in the layout, but out of the accessibility tree and disabled.
+    expect(screen.queryByRole("combobox", { name: "Search in" })).toBeNull();
+    expect(select().disabled).toBe(true);
+    expect(select().closest("[aria-hidden='true']")).not.toBeNull();
+
+    // The second document turns ready: the same row becomes usable in place.
+    publish("both");
+    expect(screen.getByRole("combobox", { name: "Search in" })).toBeTruthy();
+    expect(select().disabled).toBe(false);
+    expect(select().closest("[aria-hidden='true']")).toBeNull();
+  });
+
+  it("lists All documents and the ready documents only", () => {
+    setup(controlled().stream, { scope: docs() });
+    const labels = within(select())
+      .getAllByRole("option")
+      .map((option) => option.textContent);
+    expect(labels).toEqual(["All documents", "Handbook", "FAQ"]);
+    expect(select().value).toBe("");
+  });
+
+  it("sends no documentId while All documents is selected", async () => {
+    const { seen, stream } = recording();
+    setup(stream, { scope: docs() });
+    await ask("Q");
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).not.toHaveProperty("documentId");
+  });
+
+  it("sends the selected document's id, and keeps it for the next question", async () => {
+    const { seen, stream } = recording();
+    setup(stream, { scope: docs() });
+    fireEvent.change(select(), { target: { value: FAQ } });
+    await ask("first");
+    await ask("second");
+    expect(seen.map((options) => options.documentId)).toEqual([FAQ, FAQ]);
+  });
+
+  it("can go back to All documents", async () => {
+    const { seen, stream } = recording();
+    setup(stream, { scope: docs() });
+    fireEvent.change(select(), { target: { value: FAQ } });
+    fireEvent.change(select(), { target: { value: "" } });
+    await ask("Q");
+    expect(seen[0]).not.toHaveProperty("documentId");
+  });
+
+  it("ignores a value that is not one of the options", async () => {
+    const { seen, stream } = recording();
+    setup(stream, { scope: docs() });
+    // A tampered option the control never offered.
+    const rogue = document.createElement("option");
+    rogue.value = "11111111-1111-4111-8111-111111111111";
+    select().appendChild(rogue);
+    fireEvent.change(select(), { target: { value: rogue.value } });
+    await ask("Q");
+    expect(seen[0]).not.toHaveProperty("documentId");
+  });
+
+  it("falls back to all documents when the selected one leaves the shelf", async () => {
+    const { seen, stream } = recording();
+    setup(stream, {
+      scope: docs(),
+      shelfUpdates: {
+        "without FAQ": [
+          ready(HANDBOOK, "Handbook"),
+          ready("00000000-0000-4000-8000-0000000000a4", "Other"),
+        ],
+      },
+    });
+    fireEvent.change(select(), { target: { value: FAQ } });
+    publish("without FAQ");
+    expect(select().value).toBe("");
+    await ask("Q");
+    expect(seen[0]).not.toHaveProperty("documentId");
+  });
+
+  it("goes away when the shelf drops to one document", () => {
+    setup(controlled().stream, {
+      scope: docs(),
+      shelfUpdates: { one: [ready(HANDBOOK, "Handbook")] },
+    });
+    publish("one");
+    expect(screen.queryByLabelText("Search in")).toBeNull();
+  });
+
+  it("is locked while a question runs", async () => {
+    const c = controlled();
+    setup(c.stream, { scope: docs() });
+    await ask("Q");
+    expect(select().disabled).toBe(true);
+    await c.push(DONE);
+    await c.end();
+    expect(select().disabled).toBe(false);
+  });
+
+  it("says where the answer looked, and keeps saying it after the select changes", async () => {
+    const { stream } = recording([{ type: "token", text: "Ten days." }, DONE]);
+    setup(stream, { scope: docs() });
+
+    await ask("unscoped");
+    expect(screen.queryByText(/Searched in/)).toBeNull();
+
+    fireEvent.change(select(), { target: { value: FAQ } });
+    await ask("scoped");
+    await waitFor(() =>
+      expect(screen.getByText("Searched in FAQ")).toBeTruthy(),
+    );
+
+    // Changing the control afterwards does not rewrite what the answer used.
+    fireEvent.change(select(), { target: { value: HANDBOOK } });
+    expect(screen.getByText("Searched in FAQ")).toBeTruthy();
+  });
+
+  it("words the waiting line for the scope", async () => {
+    const c = controlled();
+    setup(c.stream, { scope: docs() });
+    await ask("unscoped");
+    expect(screen.getByRole("status").textContent).toBe(
+      "Searching your documents…",
+    );
+    cleanup();
+
+    const d = controlled();
+    setup(d.stream, { scope: docs() });
+    fireEvent.change(select(), { target: { value: FAQ } });
+    await ask("scoped");
+    expect(screen.getByRole("status").textContent).toBe(
+      "Searching this document…",
+    );
+    expect(screen.getByText("Searching in FAQ")).toBeTruthy();
+  });
+
+  it("offers to search all documents after a scoped refusal, and does", async () => {
+    const { seen, stream } = recording([{ type: "not_found" }]);
+    setup(stream, { scope: docs() });
+    fireEvent.change(select(), { target: { value: HANDBOOK } });
+    await ask("Where is the fire exit?");
+
+    const card = await screen.findByRole("status");
+    expect(card.textContent).toContain(
+      "I couldn’t find that in this document.",
+    );
+    expect(card.textContent).toContain("Try rephrasing, or widen the search.");
+
+    fireEvent.click(
+      within(card).getByRole("button", { name: "Search all documents" }),
+    );
+    await waitFor(() => expect(seen).toHaveLength(2));
+    expect(seen[0]?.documentId).toBe(HANDBOOK);
+    expect(seen[1]).not.toHaveProperty("documentId");
+    // The control follows, so what is on screen is what was searched.
+    expect(select().value).toBe("");
+  });
+
+  it("does not offer it after an unscoped refusal", async () => {
+    const { stream } = recording([{ type: "not_found" }]);
+    setup(stream, { scope: docs() });
+    await ask("Q");
+    const card = await screen.findByRole("status");
+    expect(card.textContent).toContain(
+      "I couldn’t find that in your documents.",
+    );
+    expect(
+      within(card).queryByRole("button", { name: "Search all documents" }),
+    ).toBeNull();
+  });
+
+  it("retries the question in the scope it was asked in, not the current selection", async () => {
+    const seen: (string | undefined)[] = [];
+    let calls = 0;
+    const stream: AskStream = async function* (_question, options) {
+      seen.push(options.documentId);
+      calls += 1;
+      if (calls === 1) throw new AskNetworkError();
+      yield DONE;
+    };
+    setup(stream, { scope: docs() });
+    fireEvent.change(select(), { target: { value: FAQ } });
+    await ask("q");
+    await screen.findByRole("button", { name: "Retry" });
+
+    fireEvent.change(select(), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(seen).toHaveLength(2));
+    expect(seen).toEqual([FAQ, FAQ]);
   });
 });

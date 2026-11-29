@@ -247,6 +247,47 @@ describe("POST /api/ask: success", () => {
   });
 });
 
+describe("POST /api/ask: single-document scope (Task 6.2)", () => {
+  const OTHER_DOC = "9b2f1c7e-5d3a-4e8b-9a61-0c4d7e2f8a13";
+
+  it("answers a plain not_found, with no `closest`, when the scoped document yields no rows", async () => {
+    // What RLS gives back for another user's document id (or one that does
+    // not exist): zero rows, indistinguishable from each other.
+    rpc.mockResolvedValue({ data: [], error: null });
+    const response = await post({ question: "Q", documentId: OTHER_DOC });
+
+    expect(response.status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith(
+      "match_chunks",
+      expect.objectContaining({ p_document_id: OTHER_DOC }),
+    );
+    const events = await readEvents(response);
+    expect(llmStream).not.toHaveBeenCalled();
+    expect(events).toEqual([{ type: "not_found", usage: USAGE }]);
+  });
+
+  it("does not leak whether the document exists: the foreign-id answer equals the unscoped no-rows answer", async () => {
+    rpc.mockResolvedValue({ data: [], error: null });
+    const scoped = await readEvents(
+      await post({ question: "Q", documentId: OTHER_DOC }),
+    );
+    const unscoped = await readEvents(await post({ question: "Q" }));
+    expect(scoped).toEqual(unscoped);
+  });
+
+  it("rejects a malformed documentId with a fixed 400 before spending anything", async () => {
+    const response = await post({ question: "Q", documentId: "not-a-uuid" });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: "invalid_request",
+      message: '"documentId" must be a valid UUID.',
+    });
+    expect(consumeUsage).not.toHaveBeenCalled();
+    expect(embed).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
 describe("POST /api/ask: refusal gate #1", () => {
   it("answers not_found with the closest matches and never calls the LLM below the threshold", async () => {
     rpc.mockResolvedValue({

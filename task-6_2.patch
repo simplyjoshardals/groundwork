@@ -1,0 +1,157 @@
+diff --git a/components/ask-panel.tsx b/components/ask-panel.tsx
+--- a/components/ask-panel.tsx	2026-11-28 20:53:45.887729468 +0000
++++ b/components/ask-panel.tsx	2026-11-28 20:53:38.588515988 +0000
+@@ -21,10 +21,14 @@
+ import { prefetchSource } from "@/lib/viewer-prefetch";
+ import type { AskStreamEvent, StreamSource } from "@/types/ask-stream";
+ 
+-/** Where answers come from. The real one is `requestAnswer`; the dev drill swaps it. */
++/**
++ * Where answers come from. The real one is `requestAnswer`; the dev drill
++ * swaps it. `documentId` scopes the question to one document (Task 6.2); the
++ * panel does not set it yet, the composer's dropdown will.
++ */
+ export type AskStream = (
+   question: string,
+-  options: { signal: AbortSignal },
++  options: { signal: AbortSignal; documentId?: string },
+ ) => AsyncIterable<AskStreamEvent>;
+ 
+ const IDLE_LINE =
+diff --git a/lib/ask-client/request-answer.ts b/lib/ask-client/request-answer.ts
+--- a/lib/ask-client/request-answer.ts	2026-11-28 20:53:45.874874753 +0000
++++ b/lib/ask-client/request-answer.ts	2026-11-28 20:53:38.585862582 +0000
+@@ -19,6 +19,12 @@
+ export interface RequestAnswerOptions {
+   /** Aborts the request. An abort the caller started is rethrown unchanged. */
+   signal?: AbortSignal;
++  /**
++   * Scopes the question to one document (Task 6.2). Sent as `documentId`; the
++   * server validates it and RLS decides what it can match, so a stale or
++   * foreign id simply finds nothing (a `not_found` stream).
++   */
++  documentId?: string;
+   idleTimeoutMs?: number;
+   /** Injected for tests; defaults to the global `fetch`. */
+   fetchImpl?: typeof fetch;
+@@ -61,6 +67,7 @@
+ ): AsyncGenerator<AskStreamEvent> {
+   const {
+     signal,
++    documentId,
+     idleTimeoutMs = IDLE_TIMEOUT_MS,
+     fetchImpl = fetch,
+   } = options;
+@@ -95,7 +102,9 @@
+       response = await fetchImpl("/api/ask", {
+         method: "POST",
+         headers: { "Content-Type": "application/json" },
+-        body: JSON.stringify({ question }),
++        body: JSON.stringify(
++          documentId === undefined ? { question } : { question, documentId },
++        ),
+         signal: combined,
+       });
+     } catch (error) {
+diff --git a/supabase/tests/security.sql b/supabase/tests/security.sql
+--- a/supabase/tests/security.sql	2026-11-28 20:53:45.884516476 +0000
++++ b/supabase/tests/security.sql	2026-11-28 20:53:38.596423556 +0000
+@@ -217,6 +217,20 @@
+     'T03b: match_chunks should return Alice''s own chunks';
+   assert not exists (select 1 from public.match_chunks(q, 'dev-fake-768', 20, 'b1000000-0000-4000-8000-000000000001')),
+     'T03c: filtering by Bob''s document ID must still return nothing';
++  -- Task 6.2: scoping to one of Alice's own documents returns only that document...
++  assert exists (select 1 from public.match_chunks(q, 'dev-fake-768', 20, 'a1000000-0000-4000-8000-000000000001')),
++    'T03d: scoping to Alice''s own document should return its chunks';
++  assert not exists (select 1 from public.match_chunks(q, 'dev-fake-768', 20, 'a1000000-0000-4000-8000-000000000001')
++                     where doc_id <> 'a1000000-0000-4000-8000-000000000001'),
++    'T03d: a question scoped to document A returned passages from another document';
++  -- ...and the control: unscoped, the same search does reach another document (a public sample),
++  -- so the assertion above is not passing only because there was nothing else to return.
++  assert exists (select 1 from public.match_chunks(q, 'dev-fake-768', 20)
++                 where doc_id <> 'a1000000-0000-4000-8000-000000000001'),
++    'T03d control: unscoped search should also return other documents';
++  -- A document id that does not exist behaves exactly like another user's: nothing.
++  assert not exists (select 1 from public.match_chunks(q, 'dev-fake-768', 20, '00000000-0000-4000-8000-0000000000ff')),
++    'T03e: filtering by an unknown document ID must return nothing';
+ end $$;
+ reset role;
+ 
+diff --git a/tests/unit/ask-request-answer.test.ts b/tests/unit/ask-request-answer.test.ts
+--- a/tests/unit/ask-request-answer.test.ts	2026-11-28 20:53:45.879957048 +0000
++++ b/tests/unit/ask-request-answer.test.ts	2026-11-28 20:53:38.591168720 +0000
+@@ -117,6 +117,23 @@
+     });
+   });
+ 
++  it("sends documentId when the question is scoped to one document", async () => {
++    const DOC = "22222222-2222-4222-8222-222222222222";
++    const bodies: unknown[] = [];
++    const fetchImpl = (async (_url: RequestInfo | URL, init?: RequestInit) => {
++      bodies.push(JSON.parse(String(init?.body)));
++      return sseResponse(closedStream([frames([SOURCES, TOKEN, DONE])]));
++    }) as typeof fetch;
++
++    await drain(ask(fetchImpl, { documentId: DOC }));
++    await drain(ask(fetchImpl, { documentId: undefined }));
++
++    expect(bodies[0]).toEqual({ question: "How many days?", documentId: DOC });
++    // No scope: the key is absent, not `null` or `undefined`-as-string.
++    expect(bodies[1]).toEqual({ question: "How many days?" });
++    expect(bodies[1]).not.toHaveProperty("documentId");
++  });
++
+   it("yields an in-stream error event instead of throwing", async () => {
+     const errorEvent: AskStreamEvent = {
+       type: "error",
+diff --git a/tests/unit/ask-route.test.ts b/tests/unit/ask-route.test.ts
+--- a/tests/unit/ask-route.test.ts	2026-11-28 20:53:45.888639911 +0000
++++ b/tests/unit/ask-route.test.ts	2026-11-28 20:53:38.593738225 +0000
+@@ -247,6 +247,47 @@
+   });
+ });
+ 
++describe("POST /api/ask: single-document scope (Task 6.2)", () => {
++  const OTHER_DOC = "9b2f1c7e-5d3a-4e8b-9a61-0c4d7e2f8a13";
++
++  it("answers a plain not_found, with no `closest`, when the scoped document yields no rows", async () => {
++    // What RLS gives back for another user's document id (or one that does
++    // not exist): zero rows, indistinguishable from each other.
++    rpc.mockResolvedValue({ data: [], error: null });
++    const response = await post({ question: "Q", documentId: OTHER_DOC });
++
++    expect(response.status).toBe(200);
++    expect(rpc).toHaveBeenCalledWith(
++      "match_chunks",
++      expect.objectContaining({ p_document_id: OTHER_DOC }),
++    );
++    const events = await readEvents(response);
++    expect(llmStream).not.toHaveBeenCalled();
++    expect(events).toEqual([{ type: "not_found", usage: USAGE }]);
++  });
++
++  it("does not leak whether the document exists: the foreign-id answer equals the unscoped no-rows answer", async () => {
++    rpc.mockResolvedValue({ data: [], error: null });
++    const scoped = await readEvents(
++      await post({ question: "Q", documentId: OTHER_DOC }),
++    );
++    const unscoped = await readEvents(await post({ question: "Q" }));
++    expect(scoped).toEqual(unscoped);
++  });
++
++  it("rejects a malformed documentId with a fixed 400 before spending anything", async () => {
++    const response = await post({ question: "Q", documentId: "not-a-uuid" });
++    expect(response.status).toBe(400);
++    expect(await response.json()).toEqual({
++      error: "invalid_request",
++      message: '"documentId" must be a valid UUID.',
++    });
++    expect(consumeUsage).not.toHaveBeenCalled();
++    expect(embed).not.toHaveBeenCalled();
++    expect(rpc).not.toHaveBeenCalled();
++  });
++});
++
+ describe("POST /api/ask: refusal gate #1", () => {
+   it("answers not_found with the closest matches and never calls the LLM below the threshold", async () => {
+     rpc.mockResolvedValue({

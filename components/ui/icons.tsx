@@ -1,5 +1,6 @@
 import {
   BookmarkSimpleIcon,
+  CaretDownIcon as PhCaretDownIcon,
   CheckCircleIcon,
   CheckIcon as PhCheckIcon,
   CircleHalfIcon,
@@ -53,6 +54,10 @@ export function MoonIcon({ size = 16, ...rest }: IconProps) {
 
 export function MonitorIcon({ size = 16, ...rest }: IconProps) {
   return <PhMonitorIcon size={size} weight="regular" {...HIDDEN} {...rest} />;
+}
+
+export function CaretDownIcon({ size = 16, ...rest }: IconProps) {
+  return <PhCaretDownIcon size={size} weight="regular" {...HIDDEN} {...rest} />;
 }
 
 export function UploadIcon({ size = 16, ...rest }: IconProps) {

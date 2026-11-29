@@ -1,3 +1,4 @@
+import type { ScopeOption } from "@/lib/documents/scope";
 import type {
   AskStreamEvent,
   StreamSource,
@@ -21,6 +22,12 @@ export interface AskState {
   status: AskStatus;
   /** The question being answered (or last answered). */
   question: string;
+  /**
+   * The document that question was scoped to (Task 6.2), as it was when it was
+   * asked: `null` means all documents. Kept so the answer says where it looked
+   * and Retry asks the same thing.
+   */
+  scope: ScopeOption | null;
   /** `null` until the `sources` event arrives; `[]` means nothing was found. */
   sources: StreamSource[] | null;
   /** Text so far. Kept when a failure interrupts the stream. */
@@ -40,13 +47,14 @@ export interface AskState {
 }
 
 export type AskAction =
-  | { type: "submit"; question: string }
+  | { type: "submit"; question: string; scope?: ScopeOption | null }
   | { type: "event"; event: AskStreamEvent }
   | { type: "failed"; failure: AskFailure };
 
 export const initialAskState: AskState = {
   status: "idle",
   question: "",
+  scope: null,
   sources: null,
   answer: "",
   notice: null,
@@ -58,6 +66,12 @@ export const initialAskState: AskState = {
 /** Headline of the not-found state (Task 2.7 shows it beside `closest`). */
 const NOT_FOUND: AskFailure = {
   message: "I couldn’t find that in your documents.",
+  retryable: false,
+};
+
+/** The same refusal for a question scoped to one document (Task 6.2). */
+const NOT_FOUND_SCOPED: AskFailure = {
+  message: "I couldn’t find that in this document.",
   retryable: false,
 };
 
@@ -86,7 +100,7 @@ function applyEvent(state: AskState, event: AskStreamEvent): AskState {
       return {
         ...state,
         status: "not_found",
-        notice: NOT_FOUND,
+        notice: state.scope ? NOT_FOUND_SCOPED : NOT_FOUND,
         closest: event.closest ?? [],
         usage: event.usage ?? state.usage,
       };
@@ -118,6 +132,7 @@ export function askReducer(state: AskState, action: AskAction): AskState {
         ...initialAskState,
         status: "loading",
         question: action.question,
+        scope: action.scope ?? null,
         usage: state.usage,
       };
     case "event":

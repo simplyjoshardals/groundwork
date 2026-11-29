@@ -19,6 +19,12 @@ export const IDLE_TIMEOUT_MS = 30_000;
 export interface RequestAnswerOptions {
   /** Aborts the request. An abort the caller started is rethrown unchanged. */
   signal?: AbortSignal;
+  /**
+   * Scopes the question to one document (Task 6.2). Sent as `documentId`; the
+   * server validates it and RLS decides what it can match, so a stale or
+   * foreign id simply finds nothing (a `not_found` stream).
+   */
+  documentId?: string;
   idleTimeoutMs?: number;
   /** Injected for tests; defaults to the global `fetch`. */
   fetchImpl?: typeof fetch;
@@ -61,6 +67,7 @@ export async function* requestAnswer(
 ): AsyncGenerator<AskStreamEvent> {
   const {
     signal,
+    documentId,
     idleTimeoutMs = IDLE_TIMEOUT_MS,
     fetchImpl = fetch,
   } = options;
@@ -95,7 +102,9 @@ export async function* requestAnswer(
       response = await fetchImpl("/api/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question }),
+        body: JSON.stringify(
+          documentId === undefined ? { question } : { question, documentId },
+        ),
         signal: combined,
       });
     } catch (error) {
