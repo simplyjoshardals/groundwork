@@ -61,3 +61,6 @@ repomix-*
 
 
 docs/media
+
+#patch
+*.patch*

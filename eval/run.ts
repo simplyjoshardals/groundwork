@@ -33,6 +33,7 @@ import {
 } from "@/features/ingestion";
 import { DEFAULT_MATCH_COUNT, retrieveChunks } from "@/features/qa";
 import { createGeminiEmbeddingProvider } from "@/lib/providers";
+import { TURNSTILE_DUMMY_TOKEN } from "@/lib/turnstile/test-keys";
 import type { Database } from "@/types/database";
 import { loadEvalDataset } from "./dataset";
 import { buildReport, renderJson, renderMarkdown } from "./report";
@@ -109,7 +110,13 @@ async function signInAnonymously(
   const client = createClient<Database>(url, publishableKey, {
     auth: NO_SESSION,
   });
-  const { data, error } = await client.auth.signInAnonymously();
+  // Task 5.4 turned CAPTCHA on for the whole local Auth stack; its always-pass
+  // test secret accepts this dummy token (and refuses a missing one). The
+  // hosted project has a real CAPTCHA, which this rejects: the eval is a local
+  // tool.
+  const { data, error } = await client.auth.signInAnonymously({
+    options: { captchaToken: TURNSTILE_DUMMY_TOKEN },
+  });
   if (error || !data.user) {
     throw new Error(
       `anonymous sign-in failed (is it enabled?): ${error?.message ?? "no user returned"}`,

@@ -701,12 +701,12 @@ Each task has an ID, estimate, dependencies, what to build, and acceptance crite
     - [x] No horizontal scrolling on the main screens.
   - **Note:** done in U6. Confirm on a real phone.
 
-- [ ] **6.5 Final eval run** · 2 h · deps: 5.5
+- [x] **6.5 Final eval run** · 2 h · deps: 5.5
   - **Build:** Run the eval against the final configuration; save results.
   - **Done when:**
-    - [ ] The results table (and the previous baseline for comparison) is committed to `eval/results/`.
-    - [ ] You noted what you changed between baseline and final (chunk size, threshold, prompt), since "I improved retrieval from X% to Y% by doing Z" is a strong interview line.
-  - **Note:** once the numbers exist, fill in the eval-numbers strip on the landing page (DESIGN §6.1).
+    - [x] The results table (and the previous baseline for comparison) is committed to `eval/results/`. (`retrieval-final.*` and `answers-final.*` next to the baseline files, with the side-by-side in `final-vs-baseline.md`: hit@6 15/15, fact-match 15/15, refusal recall and precision 5/5, retrieval hash identical to the baseline.)
+    - [x] You noted what you changed between baseline and final (chunk size, threshold, prompt), since "I improved retrieval from X% to Y% by doing Z" is a strong interview line. (Nothing was tuned: the final run is a regression check with an identical retrieval hash and identical outcomes for all 20 questions. The improvement the committed files do support is refusal recall: gate #1 alone catches 1 of 5 unanswerable questions, gate #1 plus gate #2 catches 5 of 5, with no false refusals. See `final-vs-baseline.md`.)
+  - **Note:** once the numbers exist, fill in the eval-numbers strip on the landing page (DESIGN §6.1). Done: `lib/landing/eval-metrics.ts` feeds the strip, and a unit test keeps it in line with `answers-final.json`. The eval's anonymous sign-in needed the CAPTCHA test token added in Task 5.4 before it could run again.
 
 - [ ] **6.6 README** · 3.5 h · deps: 6.5
   - **Build:** Pitch, GIF, architecture diagram (from `ARCHITECTURE.md`), security model (RLS, column grants, server-only functions), eval results with method and limitations, limits and why they exist, how to run locally, tradeoffs and known issues, what you'd do next.

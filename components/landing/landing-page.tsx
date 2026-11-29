@@ -11,6 +11,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Wordmark } from "@/components/wordmark";
 import { authHref } from "@/lib/auth/shared-link";
+import { EVAL_METRICS } from "@/lib/landing/eval-metrics";
 import { EvalStrip } from "./eval-strip";
 import { Guarantees } from "./guarantees";
 import { Specimen } from "./specimen";
@@ -96,7 +97,7 @@ export function LandingPage({ next }: { next: string }) {
             <Specimen />
           </section>
           <Guarantees />
-          <EvalStrip metrics={null} />
+          <EvalStrip metrics={EVAL_METRICS} />
           <section className="border-t border-line pt-6">
             <p className="max-w-[38rem] text-sm text-muted">
               Don’t upload sensitive documents. Their text is sent to AI
