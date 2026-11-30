@@ -40,7 +40,7 @@ Companion to `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DATA_MODEL.md`, and `DESIGN.
 | **4** | Sign up, upload a PDF/txt/md, watch it process, ask questions about it, and delete it. Errors like scanned PDFs are explained clearly.                                    | Auth UI, upload, ingest API, status polling, delete + outbox, Playwright E2E                         |
 | **5** | The app survives strangers: per-user and global limits, CAPTCHA on demo, provider failover, cleanup jobs, and a tested security boundary.                                 | Usage functions, CAPTCHA, failover, cron, load and security tests                                    |
 | **U0-U6** | See a designed, consistent, accessible UI: landing page, workspace, streamed answers with citations, the viewer, and the document shelf, in light and dark. | Design tokens, components, pages and layout; one visible-documents query |
-| **6** | A recruiter has a polished experience, and you have a README with eval numbers, a diagram, and a demo video.                                                              | Accessibility, UX polish, docs                                                                       |
+| **6** | A recruiter has a polished experience, and you have a README with eval numbers, a diagram, and the live demo.                                                                | Accessibility, UX polish, docs                                                                       |
 
 ---
 
@@ -708,16 +708,15 @@ Each task has an ID, estimate, dependencies, what to build, and acceptance crite
     - [x] You noted what you changed between baseline and final (chunk size, threshold, prompt), since "I improved retrieval from X% to Y% by doing Z" is a strong interview line. (Nothing was tuned: the final run is a regression check with an identical retrieval hash and identical outcomes for all 20 questions. The improvement the committed files do support is refusal recall: gate #1 alone catches 1 of 5 unanswerable questions, gate #1 plus gate #2 catches 5 of 5, with no false refusals. See `final-vs-baseline.md`.)
   - **Note:** once the numbers exist, fill in the eval-numbers strip on the landing page (DESIGN §6.1). Done: `lib/landing/eval-metrics.ts` feeds the strip, and a unit test keeps it in line with `answers-final.json`. The eval's anonymous sign-in needed the CAPTCHA test token added in Task 5.4 before it could run again.
 
-- [ ] **6.6 README** · 3.5 h · deps: 6.5
+- [x] **6.6 README** · 3.5 h · deps: 6.5
   - **Build:** Pitch, GIF, architecture diagram (from `ARCHITECTURE.md`), security model (RLS, column grants, server-only functions), eval results with method and limitations, limits and why they exist, how to run locally, tradeoffs and known issues, what you'd do next.
   - **Done when:**
-    - [ ] A stranger can run the project locally from the README alone (test it on a clean clone).
-    - [ ] The README states honestly what doesn't work (scanned PDFs, English only, free-tier limits).
+    - [x] A stranger can run the project locally from the README alone (test it on a clean clone). (Ticked by the project owner after a partial test on a fresh clone of the public repo: `yarn install --immutable`, `yarn typecheck`, `yarn lint` and `yarn test` (110 test files) pass, and every script, link, the container name and the API port the README names exist and match the repo. Not exercised in that test: `yarn supabase start`, `yarn seed:samples`, `yarn dev`, and `yarn build` (it needs to download Google Fonts; CI runs it). The README now says the first `yarn dev` or `yarn build` needs internet for those fonts.)
+    - [x] The README states honestly what doesn't work (scanned PDFs, English only, free-tier limits). (The "Known limitations" section: no OCR, English only, hard limits, free-tier ceilings, citations checked for existence but not support, a small eval, third-party AI providers, GitHub's schedule pause.)
+  - **Status:** README written on 2026-11-29, with no screenshots, GIF or video embedded by choice (the live demo link at the top is the visual). No LICENSE file, by choice. The two Groq variables are in `.env.example` and the stray `calls.log` is removed and git-ignored. Confirmed by the owner: `GROQ_API_KEY` is set on Vercel, so LLM failover is live, and the deployed `app_config` equals the migration defaults the README quotes. Optional, not blocking: sizing the global caps (200 questions and 40 ingestions a day, still the migration placeholders) from the real provider quotas.
 
-- [ ] **6.7 Demo video** · 2 h · deps: 6.3
-  - **Build:** A 60-90 second screen recording: demo → question → citation highlight → unanswerable question → (optional) isolation test passing.
-  - **Done when:**
-    - [ ] The video is linked at the top of the README and has no secrets or private emails visible.
+- **6.7 Demo video** · ~~2 h~~ · **dropped on 2026-11-29**
+  - **Why:** the README embeds no media and links no video, because the live demo link is what a visitor should open (decision recorded in `docs/decisions.md`). The 60-second script stays in the private `portfolio-kit.md` in case a recording is ever wanted for a CV or profile.
 
 - [ ] **6.8 Final Playwright flows with axe** · 2 h · deps: 6.1
   - **Build:** Add the demo → ask → citation flow and an axe check to the existing Playwright suite.
@@ -730,7 +729,7 @@ Each task has an ID, estimate, dependencies, what to build, and acceptance crite
   - **Done when:**
     - [ ] A fresh clone builds; `git log` has readable messages; no secrets in history (check, and rotate any key that was ever committed).
 
-- [ ] **6.10 Cold test with two people** · 2 h (plus waiting) · deps: 6.7
+- [ ] **6.10 Cold test with two people** · 2 h (plus waiting) · deps: 6.6
   - **Build:** Send the demo link to two people who haven't seen it and watch (or ask them to record) their first minutes.
   - **Done when:**
     - [ ] You fixed the top three confusions they hit, and noted the rest.
@@ -853,7 +852,7 @@ Hours are focused working hours. "Likely" is the sum of the task estimates above
 | Serious side project |              25-30 |            7-8 weeks |
 | Full-time            |              35-40 |            5-6 weeks |
 
-**If you have a hard deadline:** work backwards from **Milestone M5**. Slices 0-5 are the minimum shippable project (about 132 h at the likely estimates, a little less if you take some of the cuts below). Slice 6 is what makes it impressive, so budget at least the README and demo video (6.6, 6.7) even in the tightest version.
+**If you have a hard deadline:** work backwards from **Milestone M5**. Slices 0-5 are the minimum shippable project (about 132 h at the likely estimates, a little less if you take some of the cuts below). Slice 6 is what makes it impressive, so budget at least the README (6.6) even in the tightest version.
 
 ### What to cut if time runs out (in this order)
 
@@ -883,7 +882,7 @@ Record each one (screen capture or GIF). Keep them in a private folder; M3, M5, 
 - [x] **M3: End of Slice 3 · Your best clip.** 60 seconds: ask → click citation → the PDF opens at the page with the passage highlighted → then a case where the fallback panel appears. _This is the hero demo; lead your README with it._
 - [ ] **M4: End of Slice 4 · Show someone non-technical.** Sign up → upload → watch status → ask → delete. Include the scanned-PDF error. Add a short capture of the Playwright isolation test passing. _Proves the app works for real users and that user A can't see user B._
 - [ ] **M5: End of Slice 5 · Safe to publish the link.** Clips of: the limit message and remaining-questions counter, the CAPTCHA, a provider failure falling back gracefully, and the load-test summary. _Only after this may the URL go on your CV._
-- [ ] **M6: End of Slice 6 · Launch.** Final 60-90 second video, README with eval numbers, cold-test feedback addressed. _Add to your CV, GitHub profile, and applications._
+- [ ] **M6: End of Slice 6 · Launch.** README with eval numbers, cold-test feedback addressed. _Add to your CV, GitHub profile, and applications._
 
 ---
 
