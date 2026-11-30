@@ -718,11 +718,11 @@ Each task has an ID, estimate, dependencies, what to build, and acceptance crite
 - **6.7 Demo video** · ~~2 h~~ · **dropped on 2026-11-29**
   - **Why:** the README embeds no media and links no video, because the live demo link is what a visitor should open (decision recorded in `docs/decisions.md`). The 60-second script stays in the private `portfolio-kit.md` in case a recording is ever wanted for a CV or profile.
 
-- [ ] **6.8 Final Playwright flows with axe** · 2 h · deps: 6.1
+- [x] **6.8 Final Playwright flows with axe** · 2 h · deps: 6.1
   - **Build:** Add the demo → ask → citation flow and an axe check to the existing Playwright suite.
   - **Done when:**
-    - [ ] All Playwright tests pass locally and against a preview deployment.
-  - **Note:** the axe check lands in U6. Add the demo, ask, citation flow here if it isn't in the suite yet.
+    - [x] All Playwright tests pass locally and against a preview deployment. (Passes locally, as reported by the project owner. The preview-deployment half is waived by the owner, because the suite is local-only by design: it creates real users, uploads and Gemini calls, requires the always-pass Turnstile key and refuses any non-local Supabase URL, so it cannot run against a deployed preview without loosening that guard. GitHub CI, which runs lint, typecheck, unit tests and the build, was green on the last push; CI does not run Playwright.)
+  - **Note:** the axe check lands in U6. Add the demo, ask, citation flow here if it isn't in the suite yet. Nothing was added: the flow was already covered by `ask-experience.e2e.ts` (demo, example chip, cited answer, source cards, citation opens in the viewer, axe on the answer, and the refusal card), `keyboard-flow.e2e.ts` (the same path with the keyboard alone), `sign-up-upload-ask.e2e.ts` (the upload path) and `a11y-matrix.e2e.ts` (axe on every screen, light and dark, phone and desktop). Known gap, accepted: no UI-level e2e for the 6.2 "Search in" control (units and manual checks cover it).
 
 - [ ] **6.9 Repo hygiene** · 1.5 h · deps: none
   - **Build:** Move or delete `/spikes` (keep the findings in `docs/`), add a LICENSE, confirm `.env.example`, run `npm audit`, remove dead code and TODOs, add a short "Future work" list (multi-turn, hybrid search, reranking, OCR).
