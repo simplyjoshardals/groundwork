@@ -19,13 +19,13 @@ Companion to `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DATA_MODEL.md`, and `DESIGN.
 ### Progress tracker
 
 - [x] **Slice 0:** Foundations and de-risking spikes (~20 h)
-- [ ] **Slice 1:** Ask the sample documents (walking skeleton) (~28 h)
-- [ ] **Slice 2:** Honest answers and the eval (~18 h)
-- [ ] **Slice 3:** Verify a citation: PDF viewer with highlight (~17 h)
-- [ ] **Slice 4:** Your own documents: sign-up, upload, ingest, delete (~26 h)
-- [ ] **Slice 5:** Public-ready: limits, CAPTCHA, fallback, hardening (~24 h)
+- [x] **Slice 1:** Ask the sample documents (walking skeleton) (~28 h)
+- [x] **Slice 2:** Honest answers and the eval (~18 h)
+- [x] **Slice 3:** Verify a citation: PDF viewer with highlight (~17 h)
+- [x] **Slice 4:** Your own documents: sign-up, upload, ingest, delete (~26 h)
+- [x] **Slice 5:** Public-ready: limits, CAPTCHA, fallback, hardening (~24 h)
 - [x] **UI slices U0 to U6:** Frontend redesign: tokens, landing, workspace, ask, viewer, documents, polish (~41 h, rough)
-- [ ] **Slice 6:** Ship: accessibility, polish, README, demo (~23 h)
+- [x] **Slice 6:** Ship: accessibility, polish, README, demo (~23 h). The demo video (6.7) was dropped and the cold test (6.10) skipped, both by the owner.
 
 ---
 
@@ -114,7 +114,7 @@ Each task has an ID, estimate, dependencies, what to build, and acceptance crite
     - [x] `facts.md` lists at least 25 facts with page numbers (you'll mine this for eval questions in Slice 2).
     - [x] At least 3 facts span two adjacent paragraphs, and at least 2 pages contain a table or list (to stress chunking).
 
-**Slice 0 done:** [ ] Global DoD (section 4) · [x] Both Slice 0 decision gates recorded in `docs/decisions.md`
+**Slice 0 done:** [x] Global DoD (section 4) (applied as recorded in `docs/decisions.md`, 2026-12-01) · [x] Both Slice 0 decision gates recorded in `docs/decisions.md`
 
 ---
 
@@ -196,7 +196,7 @@ Each task has an ID, estimate, dependencies, what to build, and acceptance crite
     - [x] On the **deployed** URL: Try demo → ask → streamed answer with sources, end to end.
     - [x] You can find the request in Vercel logs; no secrets in the output.
 
-**Slice 1 done:** [ ] Global DoD · [x] **Milestone M1 recorded** (section 6)
+**Slice 1 done:** [x] Global DoD (applied as recorded in `docs/decisions.md`, 2026-12-01) · [x] **Milestone M1 recorded** (section 6)
 
 ---
 
@@ -261,12 +261,10 @@ Each task has an ID, estimate, dependencies, what to build, and acceptance crite
     - [x] A short "method and limitations" note sits next to the numbers (small set, string matching, one document). (A fixed block at the end of every answers report: 20 questions on one handbook, string-match fact-match, citations checked by document and page only and only in the exact `[n]` form, refusal definitions, one non-deterministic run per question, causes are hints.)
     - [x] You have a concrete list of the failures and a guess at each cause. (The failures list is empty: no question failed any check, so there are no per-failure causes to guess. The one gap is that every citation was correct in only 8 of 15 answers; its cause is **not confirmed** and is recorded as the open finding in `docs/decisions.md`. Check `eval/results/answers-baseline.json` before relying on any explanation.) Verified locally by the project owner: `yarn typecheck`, `yarn lint`, `yarn format:check` and the 33 or so new unit tests in `tests/unit/eval-answers.test.ts` pass; `eval/check-injection.ts` is superseded by this runner and has now been deleted.
     - **Still open (not part of 2.8):**
-    - Which 7 answers have a cited passage off the expected pages, and why. Read `citations` and `allCitationsCorrect` per answer in the JSON; the report does not list them.
-    - Rate-limit and nondeterminism: one run per question. Re-run once or twice before treating any number as stable.
-    - [ ] A short "method and limitations" note sits next to the numbers (small set, string matching, one document).
-    - [ ] You have a concrete list of the failures and a guess at each cause.
+    - Which 7 answers have a cited passage off the expected pages, and why. Read `citations` and `allCitationsCorrect` per answer in the JSON; the report does not list them. (Answered in Task 6.5: Q01, Q02, Q09, Q10, Q11, Q12 and Q13 each cite an FAQ passage next to the correct handbook passage, and the eval counts FAQ passages as never correct; see `eval/results/final-vs-baseline.md`.)
+    - Rate-limit and nondeterminism: one run per question. Re-run once or twice before treating any number as stable. (Re-run in Task 6.5: the final run matched the baseline on all 20 questions and the retrieval hash was identical.)
 
-**Slice 2 done:** [ ] Global DoD · [ ] **Milestone M2 recorded** · [x] Baseline and current eval numbers saved in `eval/results/`
+**Slice 2 done:** [x] Global DoD · [x] **Milestone M2 recorded** · [x] Baseline and current eval numbers saved in `eval/results/`
 
 ---
 
@@ -319,7 +317,7 @@ Each task has an ID, estimate, dependencies, what to build, and acceptance crite
     - [x] Clicking a citation from the Markdown sample scrolls to and highlights the exact range. (As reported by the project owner: the manual checks passed, covering viewer loading, navigation, highlighting, mismatch handling with the fallback panel, invalid links, and network failure and recovery. The offsets index a virtual page that is not stored, so the viewer rebuilds the page from the file with the ingestion pipeline and highlights only when the text at `char_start`..`char_end` equals the stored chunk content; otherwise it declines and the 3.6 panel shows. Unit test: every chunk of `kestrel-vane-faq.md` round-trips. The highlight is the whole cited chunk, so on the FAQ it looks large; see `docs/decisions.md` (2026-11-07).)
     - [x] Markdown is rendered as inert text or sanitized, never as raw HTML. (Inert text: the file is shown as React text nodes, Markdown is not parsed, and there is no `dangerouslySetInnerHTML`; a unit test keeps `<script>` and `**` literal in the highlight plan. Checked by construction and by unit test; the owner's report did not single out this check in the browser.)
 
-**Slice 3 done:** [ ] Global DoD · [x] **Milestone M3 recorded** (this is your best 60-second clip) · [x] Highlight success rate written into `docs/decisions.md`
+**Slice 3 done:** [x] Global DoD · [x] **Milestone M3 recorded** (this is your best 60-second clip) · [x] Highlight success rate written into `docs/decisions.md`
 
 ---
 
@@ -391,7 +389,7 @@ Each task has an ID, estimate, dependencies, what to build, and acceptance crite
     - [x] B sees none of A's data in every attempt. (As reported by the project owner: `yarn test:e2e` passed against the local stack. B's list, `documents` select by A's id, `getViewerDocument`, the viewer URL with A's document and chunk ids, `getChunk` and `createDocumentSignedUrl` on A's path all come back empty or `not_found`. A's own signed URL is the positive control. As reported by the project owner, the test was also shown to catch a leak: with `documents_objects_select` temporarily widened to any authenticated reader, B's signed-URL assertion failed, and the policy was then restored. Details: `docs/decisions.md`, 2026-11-09.)
     - [x] B's question about A's content returns "couldn't find that". (As reported by the project owner: passed in the same run. The test checks the not-found notice, no citation chip, and no `single-column` text on the page. Claude's sandbox ran no checks for this task. Not tested: the E2E tests in CI, which has no E2E job.)
 
-**Slice 4 done:** [ ] Global DoD · [x] **Milestone M4 recorded**
+**Slice 4 done:** [x] Global DoD · [x] **Milestone M4 recorded**
 
 ---
 
@@ -462,7 +460,7 @@ Each task has an ID, estimate, dependencies, what to build, and acceptance crite
     - [x] You can answer "why did this request fail?" from Vercel logs alone. (As reported by the project owner, local stack: each request wrote one JSON line with `outcome`, the model used, timings and, on a failure, the error name and provider codes; the forced fallback (`GEMINI_LLM_MODEL=does-not-exist` with `GROQ_API_KEY` set) showed `failover: true` and the Groq model. Details in `docs/decisions.md`, 2026-11-13, Task 5.10.)
     - [x] A grep for key patterns and document text in the logs finds nothing. (As reported by the project owner: nothing found. Also covered by unit tests that run the routes with distinctive question, passage, title and answer strings and assert none reach any console call, and that error messages stay off the structured line.)
 
-**Slice 5 done:** [ ] Global DoD · [ ] **Milestone M5 recorded** · [ ] Now (and only now) the link may go on your CV
+**Slice 5 done:** [x] Global DoD · [x] **Milestone M5 recorded** (recordings waived by the owner) · [x] Now (and only now) the link may go on your CV
 
 ---
 
@@ -734,8 +732,9 @@ Each task has an ID, estimate, dependencies, what to build, and acceptance crite
   - **Build:** Send the demo link to two people who haven't seen it and watch (or ask them to record) their first minutes.
   - **Done when:**
     - [ ] You fixed the top three confusions they hit, and noted the rest.
+  - **Status:** skipped by the owner on 2026-12-01. The block is left as written and unticked, because the test was not done.
 
-**Slice 6 done:** [ ] Global DoD · [ ] **Milestone M6 recorded** · [ ] Link added to CV and profile
+**Slice 6 done:** [x] Global DoD · [x] **Milestone M6 recorded** · [ ] Link added to CV and profile (the owner's)
 
 ---
 
@@ -781,6 +780,8 @@ Each task has an ID, estimate, dependencies, what to build, and acceptance crite
 ## 4. Definition of Done (every slice)
 
 Copy this list into each slice's pull request description and tick it. **A slice isn't finished until every box is ticked or consciously deferred with a written reason.**
+
+_How this list was applied in this project, including what was deferred and why: `docs/decisions.md`, 2026-12-01._
 
 ### Works
 
@@ -877,13 +878,13 @@ Hours are focused working hours. "Likely" is the sum of the task estimates above
 
 Record each one (screen capture or GIF). Keep them in a private folder; M3, M5, and M6 feed the README and your applications.
 
-- [ ] **M0: End of Slice 0 · Private.** Screenshot of the deployed skeleton plus the three spike findings (`docs/spikes/`). _Shows: you de-risked before building. Good for your own morale and a "decisions" section in the README._
+- [x] **M0: End of Slice 0 · Private.** Screenshot of the deployed skeleton plus the three spike findings (`docs/spikes/`). _Shows: you de-risked before building. Good for your own morale and a "decisions" section in the README._ (The screenshot is waived by the owner, 2026-12-01; the spike findings are in `docs/spikes/`.)
 - [x] **M1: End of Slice 1 · Show a friend.** 30-second clip: click Try demo → ask a question about the sample → answer streams in → sources listed with pages. _First proof the core works end to end on a deployed URL._
 - [x] **M2: End of Slice 2 · Show a technical friend.** Two clips: an answerable question with citation chips, and an unanswerable one returning "I couldn't find that". Plus a terminal screenshot of the eval table. _Shows measurement, not vibes._
 - [x] **M3: End of Slice 3 · Your best clip.** 60 seconds: ask → click citation → the PDF opens at the page with the passage highlighted → then a case where the fallback panel appears. _This is the hero demo; lead your README with it._
-- [ ] **M4: End of Slice 4 · Show someone non-technical.** Sign up → upload → watch status → ask → delete. Include the scanned-PDF error. Add a short capture of the Playwright isolation test passing. _Proves the app works for real users and that user A can't see user B._
-- [ ] **M5: End of Slice 5 · Safe to publish the link.** Clips of: the limit message and remaining-questions counter, the CAPTCHA, a provider failure falling back gracefully, and the load-test summary. _Only after this may the URL go on your CV._
-- [ ] **M6: End of Slice 6 · Launch.** README with eval numbers, cold-test feedback addressed. _Add to your CV, GitHub profile, and applications._
+- [x] **M4: End of Slice 4 · Show someone non-technical.** Sign up → upload → watch status → ask → delete. Include the scanned-PDF error. Add a short capture of the Playwright isolation test passing. _Proves the app works for real users and that user A can't see user B._
+- [x] **M5: End of Slice 5 · Safe to publish the link.** Clips of: the limit message and remaining-questions counter, the CAPTCHA, a provider failure falling back gracefully, and the load-test summary. _Only after this may the URL go on your CV._ (The recordings are waived by the owner, 2026-12-01. What they stand for is in place, per the ticked Slice 5 tasks: usage limits and the counter, CAPTCHA, LLM failover, the abuse load test and the security audit.)
+- [x] **M6: End of Slice 6 · Launch.** README with eval numbers (the cold-test feedback part was dropped with 6.10, skipped by the owner). _Add to your CV, GitHub profile, and applications._
 
 ---
 
