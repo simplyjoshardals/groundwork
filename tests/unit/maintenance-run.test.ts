@@ -112,6 +112,23 @@ describe("runMaintenance", () => {
     expect(results[2]).toMatchObject({ job: "purge-old-records", count: 5 });
   });
 
+  it("redacts a secret that a failing job's message echoes", async () => {
+    const key = ["AI", "za", "x".repeat(30)].join("");
+    const { admin } = fakeAdmin({
+      rpc: {
+        reap_documents: {
+          data: null,
+          error: { message: `request to ?key=${key} failed` },
+        },
+      },
+    });
+
+    const results = await runMaintenance(admin, ["reap-documents"]);
+
+    expect(results[0]?.detail).toBe("request to ?key=[redacted] failed");
+    expect(JSON.stringify(results)).not.toContain(key);
+  });
+
   it("does not log a malformed rpc result as a count", async () => {
     const { admin } = fakeAdmin({
       rpc: { purge_old_records: { data: "many", error: null } },

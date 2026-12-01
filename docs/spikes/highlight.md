@@ -1,5 +1,7 @@
 # Spike 0.7: citation highlighting feasibility
 
+> **Archive note (Task 6.9).** The spike code this report describes (`spikes/`, its three unit tests and the `spike:provider` and `spike:pdf` scripts) was removed from the working tree. The paths and commands below describe it as it was. To read or run it, check out the tag `spikes-archive`, for example `git checkout spikes-archive -- spikes/`. The findings in this report are the part that was kept.
+
 **Status: feasible on the synthetic test set. Recommendation: build direct highlighting first, with page jump plus the passage panel as the mandatory fallback.** Single-column success was 5 of 5 (gate: about 40%). Two-column success was 3 of 5, and both misses are the known unrecoverable line-interleaved layout. Table success was 5 of 5. The numbers in sections 1 to 5 are **Claude's automated verification, run in headless Chromium 153 against a production build (`next build` then `next start`) on one machine**. Separately, the project owner tested the spike by hand in their own browser, in development and in production (`yarn build && yarn start`), and reported that highlighting appeared there too and that everything else worked, including inline error handling (section 5a; user-confirmed, with no scores or timings attached). The two sources are kept apart and are not combined. Neither was run on Vercel or on real-world PDFs; see section 7.
 
 ## Acceptance criteria (Task 0.7)

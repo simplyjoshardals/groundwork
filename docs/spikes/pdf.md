@@ -1,5 +1,7 @@
 # Spike 0.6: PDF text extraction on Vercel
 
+> **Archive note (Task 6.9).** The spike code this report describes (`spikes/`, its three unit tests and the `spike:provider` and `spike:pdf` scripts) was removed from the working tree. The paths and commands below describe it as it was. To read or run it, check out the tag `spikes-archive`, for example `git checkout spikes-archive -- spikes/`. The findings in this report are the part that was kept.
+
 **Status: the Task 0.6 acceptance criteria are met on the synthetic test set, with the caveats in section 7.** Local results (Node 22.23.4) are in sections 4 and 5. Deployed results (Vercel function on Node v26.13.0, region `iad1`, valid runs 2026-11-01 12:35 to 13:01 UTC) are in section 6 and tagged **VERCEL**. Two measurements are thinner than they may sound: there is **one** cold-start sample (on the 10-page file, not the 30-page one), and the three 30-page runs were all warm.
 
 ## Acceptance criteria (Task 0.6)

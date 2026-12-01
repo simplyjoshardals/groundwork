@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { processStorageDeletions } from "@/features/storage-cleanup/process-storage-deletions";
+import { redactSecrets } from "@/lib/logging/redact";
 
 /**
  * Scheduled maintenance (Task 5.6). Each job runs with the service-role client,
@@ -79,7 +80,11 @@ const RUNNERS: Record<MaintenanceJob, (admin: Admin) => Promise<JobOutcome>> = {
 };
 
 function describeError(error: unknown): string {
-  const message = error instanceof Error ? error.message : "unknown error";
+  // The detail lands in the job's output, which is public for a public repo
+  // (GitHub Actions logs), so a message that echoes a secret is redacted first.
+  const message = redactSecrets(
+    error instanceof Error ? error.message : "unknown error",
+  );
   return message.length > MAX_DETAIL_LENGTH
     ? `${message.slice(0, MAX_DETAIL_LENGTH)}…`
     : message;

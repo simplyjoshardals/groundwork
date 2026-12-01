@@ -1,5 +1,7 @@
 # Spike 0.8: streaming through Vercel
 
+> **Archive note (Task 6.9).** The spike code this report describes (`spikes/`, its three unit tests and the `spike:provider` and `spike:pdf` scripts) was removed from the working tree. The paths and commands below describe it as it was. To read or run it, check out the tag `spikes-archive`, for example `git checkout spikes-archive -- spikes/`. The findings in this report are the part that was kept.
+
 **Status (2026-11-01): the Task 0.8 acceptance criteria are met for the tested environments.** A temporary route sent 16 events 300 ms apart, and a client page rendered them progressively in local development, in a local production build, and on a **Vercel preview deployment**, with no buffering observed. `maxDuration = 10` is set explicitly in the route, after checking Vercel's current documentation (Hobby: 300 s default and maximum with Fluid compute). **This was a feasibility spike, not the production streaming implementation:** the stream event contract and parser belong to Task 1.8, and `/api/ask` belongs to Task 1.9. Each environment was run once, and the browser numbers are as reported by the project owner (section 2). The production domain, other browsers, POST requests and real LLM streams were not tested (section 5).
 
 ## Acceptance criteria (Task 0.8)
